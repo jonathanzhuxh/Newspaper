@@ -16,9 +16,10 @@ on:
         default: true
         type: boolean
       enable_search:
-        description: '允许 Gemini Google Search Grounding（可能计费）'
-        default: false
-        type: boolean
+        description: 'Gemini Google Search Grounding（auto 跟随仓库变量 ENABLE_SEARCH_GROUNDING）'
+        default: auto
+        type: choice
+        options: [auto, 'true', 'false']
       model:
         description: '可选 Gemini 模型'
         default: ''
@@ -68,9 +69,16 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model || vars.GEMINI_MODEL }}
-          ENABLE_SEARCH_GROUNDING: ${{ inputs.enable_search || 'false' }}
+          INPUT_SEARCH: ${{ inputs.enable_search }}
+          VAR_SEARCH: ${{ vars.ENABLE_SEARCH_GROUNDING }}
           EDITION: ${{ steps.edition.outputs.name }}
         run: |
+          if [ "$INPUT_SEARCH" = "true" ] || [ "$INPUT_SEARCH" = "false" ]; then
+            ENABLE_SEARCH_GROUNDING="$INPUT_SEARCH"
+          else
+            ENABLE_SEARCH_GROUNDING="${VAR_SEARCH:-false}"
+          fi
+          export ENABLE_SEARCH_GROUNDING
           mkdir -p "$RUNNER_TEMP/encrypted-newspaper"
           python3 scripts/generate_brief_gemini.py \
             --edition "$EDITION" \

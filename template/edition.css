@@ -39,73 +39,6 @@ body {
   padding: 28px clamp(16px, 4vw, 36px) 72px;
 }
 
-/* Top Edition Bar */
-.edition-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 24px;
-  flex-wrap: wrap;
-}
-
-.edition-brand {
-  font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-
-.edition-switch {
-  display: inline-flex;
-  background: var(--surface-soft);
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  gap: 4px;
-}
-
-.edition-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 40px;
-  border-radius: 999px;
-  text-decoration: none;
-  border-bottom: none;
-  color: var(--mute);
-  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.edition-tab svg {
-  width: 20px;
-  height: 20px;
-  display: block;
-}
-
-.edition-tab:hover {
-  color: var(--accent-text);
-  background: rgba(255, 255, 255, 0.75);
-  border-bottom: none;
-}
-
-.edition-tab.active {
-  background: var(--accent-soft);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
-}
-
-.edition-tab.active.sun {
-  color: #D97706;
-}
-
-.edition-tab.active.moon {
-  color: #4338CA;
-}
-
 /* Main E-Paper Sheet */
 .sheet {
   background: var(--surface);
@@ -169,14 +102,6 @@ h1.masthead-title {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--ink);
-}
-
-/* Vertical Front-Page Utility Stack */
-.utility-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-bottom: 32px;
 }
 
 .utility-card {
@@ -265,7 +190,7 @@ h1.masthead-title {
   word-break: break-word;
 }
 
-/* FX Strip (directly below Weather) */
+/* FX Strip (inline in World News) */
 .fx-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -312,38 +237,53 @@ h1.masthead-title {
   background: var(--flat-bg);
 }
 
-/* Quick Status Rows (Warriors Scoreboard + SpaceX Falcon/Dragon) */
-.quick-line {
-  font-size: 14.5px;
-  line-height: 1.65;
-  color: var(--ink2);
-}
-
-.quick-line strong {
-  color: var(--ink);
-}
-
-.quick-kv-list {
+/* Unified 2-Part Divider, Inline FX Card & Weather Note */
+.part-banner {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
 }
 
-.quick-kv {
-  font-size: 14.5px;
-  line-height: 1.65;
-  color: var(--ink2);
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+.part-banner-title {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
 }
 
-.quick-kv:first-child {
-  padding-top: 0;
+.part-banner-sub {
+  font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+  font-size: 11px;
+  color: var(--mute);
+  text-transform: uppercase;
+}
+
+.part-banner + .sec {
+  margin-top: 14px;
+  padding-top: 18px;
   border-top: none;
 }
 
-.quick-kv strong {
-  color: var(--ink);
+.inline-fx-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.weather-note {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--ink2);
 }
 
 /* Independent Full-Width Sections */

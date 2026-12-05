@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Lightweight local helper for Morning / Evening Newspaper (Unified Template + Dynamic sources.json):
 1) `base`: reads `sources.json`, fetches SGT time, NEA weather, Frankfurter FX,
-   and concurrent RSS/Atom/RDF/JSON hints across all enabled sources, plus outputs
-   enabled non-RSS (web/X/IG/FB) sources for Step 2.
+   and concurrent RSS/Atom/RDF/JSON hints (with summary excerpts, Launch Library 2
+   mission details, and ESPN Warriors game boxscore/injuries) across all enabled sources,
+   plus outputs enabled non-RSS (web/X/IG/FB) sources for Step 2.
 2) `publish`: renders unified edition-template.html, updates local index.html &
-   memory-log.md, bundles editions (+ sources.json) into encrypted editions.enc.json,
+   memory-log.md, bundles editions into encrypted editions.enc.json,
    git-pushes to main, and optionally sends a completion email via SMTP.
 3) `test-email`: verifies local SMTP notification config (.notify.json or env).
 """
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import html
 import json
 import os
 import platform
@@ -80,7 +82,11 @@ XML_NS = {
     "dc": "http://purl.org/dc/elements/1.1/",
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
     "rss1": "http://purl.org/rss/1.0/",
+    "content": "http://purl.org/rss/1.0/modules/content/",
+    "media": "http://search.yahoo.com/mrss/",
 }
+
+TAG_RE = re.compile(r"<[^>]+>")
 
 
 def load_sources_registry(sources_path: Path | None = None) -> dict:
@@ -205,8 +211,29 @@ def fetch_fx() -> dict[str, str]:
     }
 
 
+def clean_summary_text(raw: str, max_len: int = 260) -> str:
+    if not raw:
+        return ""
+    text = html.unescape(raw)
+    text = TAG_RE.sub(" ", text)
+    text = " ".join(text.split())
+    if len(text) > max_len:
+        cut = text[:max_len]
+        if " " in cut and cut.rfind(" ") > max_len // 2:
+            cut = cut[: cut.rfind(" ")].strip()
+        text = cut.strip() + "…"
+    return text
+
+
+def format_feed_line(title: str, pub: str, summary: str, link: str) -> str:
+    line = f"{title} ({pub})" if pub else title
+    if summary and summary.lower() != title.lower():
+        line = f"{line} — {summary}"
+    return f"{line} | {link}"
+
+
 def parse_feed_entries(xml_text: str, limit: int = 5) -> list[str]:
-    """Parse RSS 2.0, Atom 1.0, or RSS 1.0 (RDF) into concise 'title (date) | link' lines."""
+    """Parse RSS 2.0, Atom 1.0, or RSS 1.0 (RDF) into 'title (date) — summary | link' lines."""
     root = ET.fromstring(xml_text)
     items: list[str] = []
 
@@ -216,8 +243,14 @@ def parse_feed_entries(xml_text: str, limit: int = 5) -> list[str]:
             title = " ".join((it.findtext("title") or "").split())
             link = (it.findtext("link") or "").strip()
             pub = (it.findtext("pubDate") or it.findtext("dc:date", namespaces=XML_NS) or "").strip()
+            raw_desc = (
+                it.findtext("description")
+                or it.findtext("content:encoded", namespaces=XML_NS)
+                or ""
+            )
+            summary = clean_summary_text(raw_desc)
             if title and link:
-                items.append(f"{title} ({pub}) | {link}" if pub else f"{title} | {link}")
+                items.append(format_feed_line(title, pub, summary, link))
         return items
 
     entries = root.findall(".//atom:entry", XML_NS)
@@ -239,8 +272,15 @@ def parse_feed_entries(xml_text: str, limit: int = 5) -> list[str]:
                 or ent.findtext("atom:updated", namespaces=XML_NS)
                 or ""
             ).strip()
+            raw_desc = (
+                ent.findtext("atom:summary", namespaces=XML_NS)
+                or ent.findtext("atom:content", namespaces=XML_NS)
+                or ent.findtext("media:group/media:description", namespaces=XML_NS)
+                or ""
+            )
+            summary = clean_summary_text(raw_desc)
             if title and link:
-                items.append(f"{title} ({pub}) | {link}" if pub else f"{title} | {link}")
+                items.append(format_feed_line(title, pub, summary, link))
         return items
 
     rdf_items = root.findall(".//rss1:item", XML_NS)
@@ -249,8 +289,14 @@ def parse_feed_entries(xml_text: str, limit: int = 5) -> list[str]:
             title = " ".join((it.findtext("rss1:title", namespaces=XML_NS) or "").split())
             link = (it.findtext("rss1:link", namespaces=XML_NS) or "").strip()
             pub = (it.findtext("dc:date", namespaces=XML_NS) or "").strip()
+            raw_desc = (
+                it.findtext("rss1:description", namespaces=XML_NS)
+                or it.findtext("dc:description", namespaces=XML_NS)
+                or ""
+            )
+            summary = clean_summary_text(raw_desc)
             if title and link:
-                items.append(f"{title} ({pub}) | {link}" if pub else f"{title} | {link}")
+                items.append(format_feed_line(title, pub, summary, link))
         return items
 
     return items
@@ -282,14 +328,48 @@ def fetch_launch_library(url: str, key: str) -> tuple[str, list[str], str | None
             name = r.get("name", "")
             net = r.get("net", "")
             status = (r.get("status") or {}).get("abbrev", "")
-            out.append(f"{name} | NET: {net} | {status}")
+            lsp = ((r.get("launch_service_provider") or {}).get("name") or "").strip()
+            rocket_cfg = (r.get("rocket") or {}).get("configuration") or {}
+            rocket = (rocket_cfg.get("full_name") or rocket_cfg.get("name") or "").strip()
+            pad = r.get("pad") or {}
+            pad_name = (pad.get("name") or "").strip()
+            loc_name = ((pad.get("location") or {}).get("name") or "").strip()
+            pad_str = ", ".join(p for p in (pad_name, loc_name) if p)
+            mission = r.get("mission") or {}
+            orbit = ((mission.get("orbit") or {}).get("abbrev") or (mission.get("orbit") or {}).get("name") or "").strip()
+            desc = clean_summary_text(mission.get("description") or "", 260)
+
+            slug = str(r.get("slug") or "").strip()
+            detail_url = f"https://spacelaunchnow.me/launch/{slug}" if slug else ""
+            if not detail_url:
+                for field_name in ("infoURLs", "vidURLs"):
+                    for item in r.get(field_name) or []:
+                        cand = item.get("url", "") if isinstance(item, dict) else (item if isinstance(item, str) else "")
+                        if cand.startswith("https://"):
+                            detail_url = cand
+                            break
+                    if detail_url:
+                        break
+
+            parts = [f"{name} | NET: {net} | {status}"]
+            if lsp or rocket:
+                parts.append(f"Provider/Rocket: {' / '.join(p for p in (lsp, rocket) if p)}")
+            if pad_str:
+                parts.append(f"Pad: {pad_str}")
+            if orbit:
+                parts.append(f"Orbit: {orbit}")
+            if desc:
+                parts.append(f"Mission: {desc}")
+            if detail_url:
+                parts.append(detail_url)
+            out.append(" | ".join(parts))
         return key, out, None
     except Exception as exc:
         return key, [], str(exc)
 
 
 def fetch_espn_warriors(team_url: str) -> tuple[str, list[str], str | None]:
-    """Fetch Warriors record, latest completed game, and next scheduled game from ESPN public JSON."""
+    """Fetch Warriors record, latest completed game (+ box score/injuries), and next scheduled game."""
     out: list[str] = []
     try:
         team_data = http_get_json(team_url, timeout=12)
@@ -302,7 +382,7 @@ def fetch_espn_warriors(team_url: str) -> tuple[str, list[str], str | None]:
 
         sched_url = team_url.rstrip("/") + "/schedule"
         sched = http_get_json(sched_url, timeout=12)
-        completed: list[str] = []
+        completed: list[tuple[str, str]] = []
         upcoming: list[str] = []
         for ev in sched.get("events", []):
             comps = ev.get("competitions") or []
@@ -312,6 +392,7 @@ def fetch_espn_warriors(team_url: str) -> tuple[str, list[str], str | None]:
             status_type = (comp.get("status") or {}).get("type") or {}
             date_str = ev.get("date", "")
             short_name = ev.get("shortName") or ev.get("name") or ""
+            ev_id = str(ev.get("id") or "").strip()
             if status_type.get("completed"):
                 scores = []
                 for c in comp.get("competitors", []):
@@ -319,11 +400,85 @@ def fetch_espn_warriors(team_url: str) -> tuple[str, list[str], str | None]:
                     sc = (c.get("score") or {}).get("displayValue", "")
                     wl = "W" if c.get("winner") else "L"
                     scores.append(f"{abbr} {sc}({wl})")
-                completed.append(f"Last: {short_name} ({date_str}) | {' vs '.join(scores)}")
+                completed.append((ev_id, f"Last: {short_name} ({date_str}) | {' vs '.join(scores)}"))
             else:
                 upcoming.append(f"Next: {short_name} ({date_str})")
         if completed:
-            out.append(completed[-1])
+            last_event_id, last_line = completed[-1]
+            out.append(last_line)
+            if last_event_id:
+                try:
+                    box_url = f"https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event={last_event_id}"
+                    summary_data = http_get_json(box_url, timeout=12)
+                    out.append(f"BoxScore URL: https://www.espn.com/nba/boxscore/_/gameId/{last_event_id}")
+
+                    hdr_comps = (summary_data.get("header") or {}).get("competitions") or []
+                    if hdr_comps:
+                        q_parts = []
+                        for c in hdr_comps[0].get("competitors", []):
+                            abbr = (c.get("team") or {}).get("abbreviation", "")
+                            total_sc = c.get("score", "")
+                            ls = "-".join(str(x.get("displayValue", "")) for x in c.get("linescores") or [])
+                            if ls:
+                                q_parts.append(f"{abbr} {ls} ({total_sc})")
+                        if q_parts:
+                            out.append(f"Linescore: {' | '.join(q_parts)}")
+
+                    for team_block in (summary_data.get("boxscore") or {}).get("players", []):
+                        t_info = team_block.get("team") or {}
+                        abbr = (t_info.get("abbreviation") or "").upper()
+                        if abbr not in ("GS", "GSW") and "warriors" not in (t_info.get("displayName") or "").lower():
+                            continue
+                        stat_groups = team_block.get("statistics") or []
+                        if not stat_groups:
+                            continue
+                        sg = stat_groups[0]
+                        labels = [str(x).upper() for x in (sg.get("labels") or sg.get("names") or [])]
+                        idx_map = {lbl: idx for idx, lbl in enumerate(labels)}
+                        want_cols = ("MIN", "PTS", "REB", "AST", "FG", "3PT", "+/-")
+                        for ath in sg.get("athletes") or []:
+                            name = (ath.get("athlete") or {}).get("displayName") or ""
+                            stats = ath.get("stats") or []
+                            if not name:
+                                continue
+                            if not stats:
+                                reason = (ath.get("reason") or "DNP").strip()
+                                out.append(f"BoxScore GSW: {name} ({reason})")
+                                continue
+                            role = "Starter" if ath.get("starter") else "Bench"
+                            vals = []
+                            for col in want_cols:
+                                ci = idx_map.get(col)
+                                if ci is not None and ci < len(stats):
+                                    vals.append(f"{col}={stats[ci]}")
+                            out.append(f"BoxScore GSW: {name} ({role}) {' '.join(vals)}")
+                        totals = sg.get("totals") or []
+                        if totals:
+                            t_vals = [f"{col}={totals[idx_map[col]]}" for col in want_cols if col in idx_map and idx_map[col] < len(totals)]
+                            if t_vals:
+                                out.append(f"BoxScore GSW Totals: {' '.join(t_vals)}")
+
+                    article = summary_data.get("article") or {}
+                    headline = clean_summary_text(article.get("headline") or "", 140)
+                    story = clean_summary_text(article.get("story") or article.get("description") or "", 260)
+                    if headline or story:
+                        out.append(f"Recap: {headline} — {story}".strip(" —"))
+
+                    for inj_team in summary_data.get("injuries") or []:
+                        t_abbr = ((inj_team.get("team") or {}).get("abbreviation") or "").upper()
+                        if t_abbr not in ("GS", "GSW"):
+                            continue
+                        inj_list = []
+                        for item in (inj_team.get("injuries") or [])[:8]:
+                            p_name = (item.get("athlete") or {}).get("displayName") or ""
+                            st = item.get("status") or ""
+                            detail = clean_summary_text(item.get("shortComment") or (item.get("details") or {}).get("type") or "", 100)
+                            if p_name:
+                                inj_list.append(f"{p_name}: {st}" + (f" ({detail})" if detail else ""))
+                        if inj_list:
+                            out.append("Injuries GSW: " + "; ".join(inj_list))
+                except Exception as exc:
+                    print(f"[warn] gsw_espn_summary boxscore: {exc}", file=sys.stderr)
         if upcoming:
             out.append(upcoming[0])
         return "gsw_espn_summary", out, None
@@ -353,7 +508,7 @@ def fetch_sources_from_registry(
         if kind == "rss":
             limit = min(30, max(1, int(src.get("limit") or 5)))
             fb = str(src.get("fallback_url") or "").strip() or None
-            xml_specs.append((sid, url, max(1, limit), fb))
+            xml_specs.append((sid, url, limit, fb))
         elif kind == "api":
             api_entries.append(src)
         else:
@@ -396,7 +551,7 @@ def fetch_sources_from_registry(
     return hints, errors, manual_by_section
 
 
-def build_base(edition_arg: str) -> dict:
+def build_edition_meta(edition_arg: str) -> dict:
     now_sgt = datetime.now(SGT)
     edition = edition_arg if edition_arg in ("morning", "evening") else ("morning" if now_sgt.hour < 14 else "evening")
     weekday = WEEKDAYS_ZH[now_sgt.weekday()]
@@ -409,20 +564,12 @@ def build_base(edition_arg: str) -> dict:
         edition_meta = {
             "EDITION_KICKER": "MORNING EDITION · 08:00 SGT",
             "EDITION_TITLE": "Morning Newspaper",
-            "MORNING_TAB_ACTIVE": "active",
-            "EVENING_TAB_ACTIVE": "",
-            "MORNING_ARIA_CURRENT": 'aria-current="page"',
-            "EVENING_ARIA_CURRENT": "",
         }
     else:
         run_time = f"{now_sgt.strftime('%m-%d')} 08:00 – {now_sgt.strftime('%m-%d')} 20:00 SGT"
         edition_meta = {
             "EDITION_KICKER": "EVENING EDITION · 20:00 SGT",
             "EDITION_TITLE": "Evening Newspaper",
-            "MORNING_TAB_ACTIVE": "",
-            "EVENING_TAB_ACTIVE": "active",
-            "MORNING_ARIA_CURRENT": "",
-            "EVENING_ARIA_CURRENT": 'aria-current="page"',
         }
 
     return {
@@ -432,6 +579,12 @@ def build_base(edition_arg: str) -> dict:
         "RUN_TIME": run_time,
         "GENERATED_TIME": generated_time,
         **edition_meta,
+    }
+
+
+def build_base(edition_arg: str) -> dict:
+    return {
+        **build_edition_meta(edition_arg),
         **fetch_weather(),
         **fetch_fx(),
     }
@@ -612,7 +765,7 @@ def update_memory_log(memory_path: Path, header: str, summary_bullets: list[str]
 
 
 def encrypt_editions() -> None:
-    """Bundle the local plaintext editions (and sources.json) and publish ONLY ciphertext."""
+    """Bundle the local plaintext editions and publish ONLY ciphertext."""
     key_file = REPO_ROOT / "newspaper-key.json"
     if not key_file.exists():
         raise RuntimeError(
@@ -658,21 +811,19 @@ def render_edition_html(base: dict, payload: dict, edition: str, template_dir: P
     replacements.update(build_optional_blocks(payload))
 
     tpl_path = template_dir / "edition-template.html"
-    if not tpl_path.exists():
-        tpl_path = template_dir / f"{edition}-template.html"
-    html = tpl_path.read_text(encoding="utf-8")
+    tpl_html = tpl_path.read_text(encoding="utf-8")
     css_marker = "<!-- SHARED_EDITION_CSS -->"
-    if html.count(css_marker) != 1:
+    if tpl_html.count(css_marker) != 1:
         raise RuntimeError(f"Expected one shared CSS marker in {tpl_path.name}")
     css = (template_dir / "edition.css").read_text(encoding="utf-8")
-    html = html.replace(css_marker, css, 1)
+    tpl_html = tpl_html.replace(css_marker, css, 1)
     for k, v in replacements.items():
-        html = html.replace("{{" + k + "}}", v)
+        tpl_html = tpl_html.replace("{{" + k + "}}", v)
 
-    leftover = re.findall(r"\{\{.*?\}\}", html)
+    leftover = re.findall(r"\{\{.*?\}\}", tpl_html)
     if leftover:
         raise RuntimeError(f"Unreplaced template placeholders: {leftover}")
-    return html
+    return tpl_html
 
 
 def main() -> int:
@@ -696,7 +847,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.cmd == "test-email":
-        base = build_base("auto")
+        base = build_edition_meta("auto")
         send_email_notification(
             base["edition"],
             base["RUN_DATE"],

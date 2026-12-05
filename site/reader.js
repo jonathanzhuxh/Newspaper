@@ -1,7 +1,7 @@
-import { accessPath } from '/private/routes.js?v=9';
+import { accessPath } from '/private/routes.js?v=10';
 import { clearSession, readSession } from '/private/session.js?v=1';
 import { verifyContentKey } from '/private/vault.js?v=4';
-import { loadArchive } from '/private/envelope.js?v=1';
+import { loadArchive } from '/private/envelope.js?v=2';
 import { readLocalVault, readPublishedVault } from '/private/vault-store.js?v=1';
 
 const REPO_OWNER = 'jonathanzhuxh';
@@ -182,7 +182,7 @@ function downloadSourcesJson() {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function openSourceModal(existing = null, defaultSection = '') {
@@ -307,7 +307,7 @@ async function renderSourcesManager() {
   wrapper.className = 'sm-wrap';
 
   const secOptions = [
-    `<option value="all" ${filterSection === 'all' ? 'selected' : ''}>全部板块（12）</option>`,
+    `<option value="all" ${filterSection === 'all' ? 'selected' : ''}>全部板块（${sections.length}）</option>`,
     `<option value="part:general" ${filterSection === 'part:general' ? 'selected' : ''}>第一部分：常规新闻</option>`,
     `<option value="part:special" ${filterSection === 'part:special' ? 'selected' : ''}>第二部分：专题新闻</option>`,
     ...sections.map(s => `<option value="${esc(s.id)}" ${filterSection === s.id ? 'selected' : ''}>${esc(s.title)}</option>`),
@@ -345,76 +345,83 @@ async function renderSourcesManager() {
     </div>
   `;
 
-  const statusEl = wrapper.querySelector('#sm-status');
   const groupsEl = wrapper.querySelector('#sm-groups');
-  const q = filterQuery.trim().toLowerCase();
 
-  for (const sec of sections) {
-    if (filterSection === 'part:general' && sec.part !== 'general') continue;
-    if (filterSection === 'part:special' && sec.part !== 'special') continue;
-    if (filterSection !== 'all' && !filterSection.startsWith('part:') && filterSection !== sec.id) continue;
+  function renderSourceGroups() {
+    const q = filterQuery.trim().toLowerCase();
+    const fragment = document.createDocumentFragment();
 
-    const items = allSources.filter(src => {
-      if (src.section !== sec.id) return false;
-      if (filterKind !== 'all' && src.kind !== filterKind) return false;
-      if (q) {
-        const hay = `${src.name} ${src.url} ${src.note || ''} ${src.id}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    for (const sec of sections) {
+      if (filterSection === 'part:general' && sec.part !== 'general') continue;
+      if (filterSection === 'part:special' && sec.part !== 'special') continue;
+      if (filterSection !== 'all' && !filterSection.startsWith('part:') && filterSection !== sec.id) continue;
 
-    if (q && items.length === 0) continue;
+      const items = allSources.filter(src => {
+        if (src.section !== sec.id) return false;
+        if (filterKind !== 'all' && src.kind !== filterKind) return false;
+        if (q) {
+          const hay = `${src.name} ${src.url} ${src.note || ''} ${src.id}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
 
-    const card = document.createElement('section');
-    card.className = 'sm-group';
-    const partBadge = sec.part === 'general' ? '<span class="sm-part general">常规</span>' : '<span class="sm-part special">专题</span>';
-    card.innerHTML = `
-      <div class="sm-group-head">
-        <div class="sm-group-title-wrap">
-          ${partBadge}
-          <h3>${esc(sec.title)}</h3>
-          <span class="sm-group-sub">${esc(sec.subtitle || '')}</span>
+      if (q && items.length === 0) continue;
+
+      const card = document.createElement('section');
+      card.className = 'sm-group';
+      const partBadge = sec.part === 'general' ? '<span class="sm-part general">常规</span>' : '<span class="sm-part special">专题</span>';
+      card.innerHTML = `
+        <div class="sm-group-head">
+          <div class="sm-group-title-wrap">
+            ${partBadge}
+            <h3>${esc(sec.title)}</h3>
+            <span class="sm-group-sub">${esc(sec.subtitle || '')}</span>
+          </div>
+          <button type="button" class="sm-mini-btn" data-add-sec="${esc(sec.id)}">+ 添加到本栏</button>
         </div>
-        <button type="button" class="sm-mini-btn" data-add-sec="${esc(sec.id)}">+ 添加到本栏</button>
-      </div>
-      <div class="sm-list"></div>
-    `;
-    const listEl = card.querySelector('.sm-list');
+        <div class="sm-list"></div>
+      `;
+      const listEl = card.querySelector('.sm-list');
 
-    if (items.length === 0) {
-      listEl.innerHTML = '<div class="sm-empty">当前筛选条件下无消息源。</div>';
-    } else {
-      for (const src of items) {
-        const row = document.createElement('div');
-        row.className = `sm-row ${src.enabled === false ? 'disabled' : ''}`;
-        const kindLabel = KIND_LABELS[src.kind] || src.kind;
-        const limitTag = (src.kind === 'rss' || src.kind === 'api') && src.limit ? `<span class="sm-badge mute">Top ${src.limit}</span>` : '';
-        row.innerHTML = `
-          <label class="sm-toggle" title="启用/停用">
-            <input type="checkbox" data-toggle="${esc(src.id)}" ${src.enabled !== false ? 'checked' : ''}>
-          </label>
-          <div class="sm-row-main">
-            <div class="sm-row-top">
-              <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" class="sm-name">${esc(src.name)}</a>
-              <span class="sm-badge kind-${esc(src.kind)}">${esc(kindLabel)}</span>
-              ${limitTag}
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="sm-empty">当前筛选条件下无消息源。</div>';
+      } else {
+        for (const src of items) {
+          const row = document.createElement('div');
+          row.className = `sm-row ${src.enabled === false ? 'disabled' : ''}`;
+          const kindLabel = KIND_LABELS[src.kind] || src.kind;
+          const limitTag = (src.kind === 'rss' || src.kind === 'api') && src.limit ? `<span class="sm-badge mute">Top ${src.limit}</span>` : '';
+          row.innerHTML = `
+            <label class="sm-toggle" title="启用/停用">
+              <input type="checkbox" data-toggle="${esc(src.id)}" ${src.enabled !== false ? 'checked' : ''}>
+            </label>
+            <div class="sm-row-main">
+              <div class="sm-row-top">
+                <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer" class="sm-name">${esc(src.name)}</a>
+                <span class="sm-badge kind-${esc(src.kind)}">${esc(kindLabel)}</span>
+                ${limitTag}
+              </div>
+              <div class="sm-row-meta">
+                <span class="sm-url">${esc(src.url)}</span>
+                ${src.note ? `<span class="sm-note">· ${esc(src.note)}</span>` : ''}
+              </div>
             </div>
-            <div class="sm-row-meta">
-              <span class="sm-url">${esc(src.url)}</span>
-              ${src.note ? `<span class="sm-note">· ${esc(src.note)}</span>` : ''}
+            <div class="sm-row-ops">
+              <button type="button" class="sm-mini-btn" data-edit="${esc(src.id)}">编辑</button>
+              <button type="button" class="sm-mini-btn danger" data-del="${esc(src.id)}">删除</button>
             </div>
-          </div>
-          <div class="sm-row-ops">
-            <button type="button" class="sm-mini-btn" data-edit="${esc(src.id)}">编辑</button>
-            <button type="button" class="sm-mini-btn danger" data-del="${esc(src.id)}">删除</button>
-          </div>
-        `;
-        listEl.appendChild(row);
+          `;
+          listEl.appendChild(row);
+        }
       }
+      fragment.appendChild(card);
     }
-    groupsEl.appendChild(card);
+
+    groupsEl.replaceChildren(fragment);
   }
+
+  renderSourceGroups();
 
   wrapper.querySelector('#sm-add-btn').addEventListener('click', () => openSourceModal(null, filterSection.startsWith('part:') || filterSection === 'all' ? '' : filterSection));
   wrapper.querySelector('#sm-export-btn').addEventListener('click', downloadSourcesJson);
@@ -428,15 +435,15 @@ async function renderSourcesManager() {
 
   wrapper.querySelector('#sm-filter-sec').addEventListener('change', e => {
     filterSection = e.target.value;
-    renderSourcesManager();
+    renderSourceGroups();
   });
   wrapper.querySelector('#sm-filter-kind').addEventListener('change', e => {
     filterKind = e.target.value;
-    renderSourcesManager();
+    renderSourceGroups();
   });
   wrapper.querySelector('#sm-filter-q').addEventListener('input', e => {
     filterQuery = e.target.value;
-    renderSourcesManager();
+    renderSourceGroups();
   });
 
   groupsEl.addEventListener('click', e => {
@@ -497,7 +504,7 @@ async function show(route) {
       if (sessionExpiry <= Date.now()) { lock(); return; }
       loading.hidden = true;
       bar.hidden = false;
-  if (viewMenu) viewMenu.hidden = false;
+      if (viewMenu) viewMenu.hidden = false;
     }, { once: true });
     view.replaceChildren(frame);
   } catch {

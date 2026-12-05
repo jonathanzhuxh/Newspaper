@@ -11,7 +11,7 @@
    git pull --rebase origin main
    python3 scripts/brief_helper.py base --edition morning   # 早报；晚报改为 evening
    ```
-   脚本输出 `RUN_DATE`、`RUN_TIME`、`GENERATED_TIME`、新加坡天气与空气质量、SGD 汇率，以及覆盖全部 12 个板块的 `rss_hints`（含各板块官方 RSS/Atom/RDF、Launch Library 2 预告与 SpaceX 历史发射、ESPN 勇士战绩与赛程速览）；个别源超时或回退备用源会在 `rss_errors` 中注明，不阻塞出报。
+   脚本输出 `RUN_DATE`、`RUN_TIME`、`GENERATED_TIME`、新加坡天气与空气质量、SGD 汇率，以及覆盖全部 12 个板块的 `rss_hints`（含各板块官方 RSS/Atom/RDF 标题与正文摘要、Launch Library 2 发射详情与预告、ESPN 勇士战绩/赛程与最近一场球员 Box Score 及伤病动态）；个别源超时或回退备用源会在 `rss_errors` 中注明，不阻塞出报。
 
 2. **联网补全新闻并写入 JSON 文件**（例如 `/tmp/brief_content.json`）：
    - **选稿铁律**：**每个大栏目不限制条数，但每个内容方向都不必硬凑**。某方向在当期 12 小时窗口内无实质更新就直接略过；整栏无更新时可留空或省略该字段（脚本会自动填「本期窗口内无重大新增动态。」），勇士与小嶋阳菜的表格同样按需渲染，无数据时不输出空表。
@@ -103,19 +103,8 @@
 
 ## 六、GitHub Actions 云端生成（可选）
 
-在仓库 Settings → Secrets and variables → Actions 新增 Secret
-`GEMINI_API_KEY`。不要把密钥放到代码、数据源或聊天里。先在 Actions →
-Generate & Encrypt Newspaper 手动运行，保持 `publish` 关闭，确认生成和
-加密都通过；打开 `publish` 才会推送该期。可选变量 `GEMINI_MODEL`
-用于覆盖默认模型；Google 搜索默认不启用，手动启用可能产生 API 费用。
+在仓库 Settings → Secrets and variables → Actions 新增 Secret `GEMINI_API_KEY`，可按需配置仓库变量 `GEMINI_MODEL`（默认依次回退 `gemini-3.8-flash`、`gemini-2.5-flash`）与 `ENABLE_SEARCH_GROUNDING`（设为 `true` 时在定时运行和手动 `auto` 模式下启用 Google Search Grounding，以补充官网、社媒与专题新闻细节，可能产生对应 API 费用）。不要把密钥放到代码、数据源或聊天里。
 
-确认一切正常、准备从本机任务切换时，再设置仓库变量
-`NEWSPAPER_CLOUD_ENABLED=true`。计划运行时间是新加坡时间 08:00/20:00，
-GitHub 可能延迟。切换后暂停 Mac 定时出报，避免同一期生成两次。
+可在 Actions → Generate & Encrypt Newspaper 手动触发（`publish` 默认为 `true`，可关闭作试运行；`enable_search` 选 `auto` 时跟随变量 `ENABLE_SEARCH_GROUNDING`）。定时任务为新加坡时间 **07:50 / 19:50**（UTC `50 23` / `50 11`），GitHub Actions 可能略有延迟。
 
-GitHub 运行器只用公钥加密，分别提交 `editions/morning.enc.json` 和
-`editions/evening.enc.json`；不会改动原 `editions.enc.json`。阅读器在解锁后
-逐期选择最新版本，直接从仓库读取密文，无需每期重新部署阅读器。
-不提交明文、不缓存私人去重记录、不发送邮件。云端流程只自动拉取 RSS/API；
-X、Instagram 仍是固定参考清单，未核实的帖子不应视为没有更新。
-本机流程照常使用本机去重记录。
+云端脚本分两阶段生成（先专题新闻、再常规新闻，严格执行「专题优先、常规排除」），并仅使用公钥 `newspaper-key.json` 加密更新根目录 `editions.enc.json`（格式为 `{ "index": html, "<edition>": html }`）。阅读器解锁后直接拉取最新 `editions.enc.json`，无需每期重新部署 Pages；不提交明文、不缓存私人去重记录、不发送邮件。本机流程照常使用本机去重记录。

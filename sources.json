@@ -56,7 +56,9 @@
     { "id": "spacenews", "section": "global_space", "name": "SpaceNews RSS", "kind": "rss", "url": "https://spacenews.com/feed/", "fallback_url": "", "limit": 6, "enabled": true, "note": "全球商业与各国航天动态" },
     { "id": "european_spaceflight", "section": "global_space", "name": "European Spaceflight RSS", "kind": "rss", "url": "https://europeanspaceflight.com/feed/", "fallback_url": "", "limit": 5, "enabled": true, "note": "欧洲商业火箭与发射场动态" },
     { "id": "x_nasa", "section": "global_space", "name": "NASA (@NASA)", "kind": "x", "url": "https://x.com/NASA", "fallback_url": "", "limit": 0, "enabled": true, "note": "NASA 官方 X" },
+    { "id": "ig_nasa", "section": "global_space", "name": "NASA", "kind": "ig", "url": "https://www.instagram.com/nasa/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖" },
     { "id": "x_esa", "section": "global_space", "name": "ESA (@esa)", "kind": "x", "url": "https://x.com/esa", "fallback_url": "", "limit": 0, "enabled": true, "note": "ESA 官方 X" },
+    { "id": "ig_esa", "section": "global_space", "name": "ESA", "kind": "ig", "url": "https://www.instagram.com/europeanspaceagency/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖" },
     { "id": "x_planet4589_global", "section": "global_space", "name": "Jonathan McDowell (@planet4589)", "kind": "x", "url": "https://x.com/planet4589", "fallback_url": "", "limit": 0, "enabled": true, "note": "权威全球轨道编目与发射记录" },
 
     { "id": "punggol_tc", "section": "punggol", "name": "Punggol Town Council RSS", "kind": "rss", "url": "https://punggol-tc.org.sg/feed/", "fallback_url": "", "limit": 5, "enabled": true, "note": "榜鹅市镇会官方公告" },
@@ -85,6 +87,7 @@
     { "id": "web_spacex_launches", "section": "spacex", "name": "SpaceX 官方发射页", "kind": "web", "url": "https://www.spacex.com/launches/", "fallback_url": "", "limit": 0, "enabled": true, "note": "官方发射时间与任务结果核对" },
     { "id": "web_spaceoffshore", "section": "spacex", "name": "spaceOFFSHORE 回收船追踪", "kind": "web", "url": "https://space-offshore.com/spacex", "fallback_url": "", "limit": 0, "enabled": true, "note": "ASDS 与龙飞船海上回收船动向" },
     { "id": "x_spacex", "section": "spacex", "name": "SpaceX (@SpaceX)", "kind": "x", "url": "https://x.com/SpaceX", "fallback_url": "", "limit": 0, "enabled": true, "note": "官方首发" },
+    { "id": "ig_spacex", "section": "spacex", "name": "SpaceX", "kind": "ig", "url": "https://www.instagram.com/spacex/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖" },
     { "id": "x_starlink", "section": "spacex", "name": "Starlink (@Starlink)", "kind": "x", "url": "https://x.com/Starlink", "fallback_url": "", "limit": 0, "enabled": true, "note": "星链星座与业务更新" },
     { "id": "x_elonmusk", "section": "spacex", "name": "Elon Musk (@elonmusk)", "kind": "x", "url": "https://x.com/elonmusk", "fallback_url": "", "limit": 0, "enabled": true, "note": "星舰路线与战略表态" },
     { "id": "x_nsf", "section": "spacex", "name": "NASASpaceflight (@NASASpaceflight)", "kind": "x", "url": "https://x.com/NASASpaceflight", "fallback_url": "", "limit": 0, "enabled": true, "note": "24/7 机位实时播报" },
@@ -101,6 +104,9 @@
     { "id": "dubs_talk_rss", "section": "warriors", "name": "Dubs Talk Podcast RSS", "kind": "rss", "url": "https://feeds.simplecast.com/XRRpWZze", "fallback_url": "", "limit": 3, "enabled": true, "note": "NBC Bay Area 随队播客" },
     { "id": "web_nba_warriors", "section": "warriors", "name": "NBA 官方勇士赛程与统计", "kind": "web", "url": "https://www.nba.com/schedule/warriors", "fallback_url": "", "limit": 0, "enabled": true, "note": "核对完整 Box Score" },
     { "id": "x_warriors", "section": "warriors", "name": "金州勇士 (@warriors)", "kind": "x", "url": "https://x.com/warriors", "fallback_url": "", "limit": 0, "enabled": true, "note": "伤病报告、首发与官方声明" },
+    { "id": "ig_warriors", "section": "warriors", "name": "金州勇士", "kind": "ig", "url": "https://www.instagram.com/warriors/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖" },
+    { "id": "x_nba", "section": "warriors", "name": "NBA", "kind": "x", "url": "https://x.com/NBA", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖" },
+    { "id": "ig_nba", "section": "warriors", "name": "NBA", "kind": "ig", "url": "https://www.instagram.com/nba/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖" },
 
     { "id": "herlipto_news", "section": "kojima", "name": "Her lip to 新闻 Atom", "kind": "rss", "url": "https://herlipto.jp/blogs/news.atom", "fallback_url": "", "limit": 5, "enabled": true, "note": "品牌官网新品与活动新闻" },
     { "id": "herlipto_info", "section": "kojima", "name": "Her lip to 运营公告 Atom", "kind": "rss", "url": "https://herlipto.jp/blogs/information.atom", "fallback_url": "", "limit": 5, "enabled": true, "note": "发货、门店与客服公告" },
@@ -112,15 +118,9 @@
     { "id": "web_yutori_ir", "section": "kojima", "name": "yutori IR 公告页", "kind": "web", "url": "https://yutori.tokyo/ir/news/", "fallback_url": "", "limit": 0, "enabled": true, "note": "东证 5892 财报与月度营收" },
     { "id": "x_kojiharunyan", "section": "kojima", "name": "小嶋阳菜 (@kojiharunyan)", "kind": "x", "url": "https://x.com/kojiharunyan", "fallback_url": "", "limit": 0, "enabled": true, "note": "本人 X 动态" },
     { "id": "ig_nyanchan22", "section": "kojima", "name": "小嶋阳菜 (@nyanchan22)", "kind": "ig", "url": "https://www.instagram.com/nyanchan22/", "fallback_url": "", "limit": 0, "enabled": true, "note": "本人 IG 动态" },
-    { "id": "ig_herlipto", "section": "kojima", "name": "Her lip to (@herlipto)", "kind": "ig", "url": "https://www.instagram.com/herlipto/", "fallback_url": "https://x.com/Herlipto_info", "limit": 0, "enabled": true, "note": "主品牌 IG（X: @Herlipto_info）" },
+    { "id": "ig_herlipto", "section": "kojima", "name": "Her lip to (@herlipto)", "kind": "ig", "url": "https://www.instagram.com/herlipto/", "fallback_url": "", "limit": 0, "enabled": true, "note": "主品牌 IG" },
+    { "id": "x_herlipto", "section": "kojima", "name": "Her lip to (@Herlipto_info)", "kind": "x", "url": "https://x.com/Herlipto_info", "fallback_url": "", "limit": 0, "enabled": true, "note": "主品牌官方 X" },
     { "id": "ig_hlt_beauty", "section": "kojima", "name": "Her lip to BEAUTY (@herliptobeauty)", "kind": "ig", "url": "https://www.instagram.com/herliptobeauty/", "fallback_url": "", "limit": 0, "enabled": true, "note": "美妆香氛线官方 IG" },
-    { "id": "ig_rosier", "section": "kojima", "name": "ROSIER by Her lip to (@rosier_by_hlt)", "kind": "ig", "url": "https://www.instagram.com/rosier_by_hlt/", "fallback_url": "", "limit": 0, "enabled": true, "note": "内衣居家线官方 IG" },
-    {"id": "ig_spacex", "section": "spacex", "name": "SpaceX", "kind": "ig", "url": "https://www.instagram.com/spacex/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"},
-    {"id": "ig_nasa", "section": "global_space", "name": "NASA", "kind": "ig", "url": "https://www.instagram.com/nasa/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"},
-    {"id": "ig_esa", "section": "global_space", "name": "ESA", "kind": "ig", "url": "https://www.instagram.com/europeanspaceagency/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"},
-    {"id": "x_nba", "section": "warriors", "name": "NBA", "kind": "x", "url": "https://x.com/NBA", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"},
-    {"id": "ig_nba", "section": "warriors", "name": "NBA", "kind": "ig", "url": "https://www.instagram.com/nba/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"},
-    {"id": "ig_warriors", "section": "warriors", "name": "金州勇士", "kind": "ig", "url": "https://www.instagram.com/warriors/", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"},
-    {"id": "x_herlipto", "section": "kojima", "name": "Her lip to", "kind": "x", "url": "https://x.com/Herlipto_info", "fallback_url": "", "limit": 0, "enabled": true, "note": "固定查看官方原帖"}
+    { "id": "ig_rosier", "section": "kojima", "name": "ROSIER by Her lip to (@rosier_by_hlt)", "kind": "ig", "url": "https://www.instagram.com/rosier_by_hlt/", "fallback_url": "", "limit": 0, "enabled": true, "note": "内衣居家线官方 IG" }
   ]
 }
