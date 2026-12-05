@@ -2,8 +2,8 @@ name: Generate & Encrypt Newspaper
 
 on:
   schedule:
-    - cron: '0 0 * * *'
-    - cron: '0 12 * * *'
+    - cron: '50 23 * * *'
+    - cron: '50 11 * * *'
   workflow_dispatch:
     inputs:
       edition:
@@ -57,8 +57,8 @@ jobs:
           edition="${CHOSEN:-auto}"
           if [ "$edition" = auto ]; then
             case "$SCHEDULE" in
-              '0 0 * * *') edition=morning ;;
-              '0 12 * * *') edition=evening ;;
+              '50 23 * * *') edition=morning ;;
+              '50 11 * * *') edition=evening ;;
               *) hour=$(TZ=Asia/Singapore date +%H); if (( 10#$hour < 14 )); then edition=morning; else edition=evening; fi ;;
             esac
           fi
